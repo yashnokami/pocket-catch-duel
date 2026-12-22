@@ -3,7 +3,8 @@ const http=require("http");
 const {Server}=require("socket.io");
 const crypto=require("crypto");
 const app=express();
-app.get("/",(_req,res)=>res.json({name:"Pocket Catch Duel",status:"online"}));
+app.use(express.static(__dirname));
+app.get("/health",(_req,res)=>res.json({name:"Pocket Catch Duel",status:"online"}));
 const server=http.createServer(app);
 const io=new Server(server,{cors:{origin:process.env.ALLOWED_ORIGIN?process.env.ALLOWED_ORIGIN.split(","):"*"},transports:["websocket","polling"]});
 const rooms=new Map(),MAX=8;
@@ -19,4 +20,4 @@ io.on("connection",s=>{
  s.on("start_match",()=>{const r=rooms.get(s.data.room);if(!r||r.hostId!==s.id||r.status!=="waiting")return;if(r.players.size<2)return s.emit("error_message",{message:"Need at least 2 players"});if([...r.players.values()].some(p=>!p.ready&&p.id!==r.hostId))return s.emit("error_message",{message:"Wait until everyone is ready"});r.status="playing";io.to(r.code).emit("match_started",{code:r.code,mode:r.mode,players:view(r).players});send(r)});
  s.on("leave_room",()=>leave(s));s.on("disconnect",()=>leave(s));
 });
-const port=process.env.PORT||3000;server.listen(port,()=>console.log("Pocket Catch Duel server listening on "+port));
+const port=process.env.PORT||3000;server.listen(port,"0.0.0.0",()=>console.log("Pocket Catch Duel server listening on "+port));
